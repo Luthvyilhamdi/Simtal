@@ -489,17 +489,23 @@
             @endif
 
             {{-- Manajemen Talenta (accordion) --}}
-            @if($u->canAccessMenu('talent_pool') || $u->canAccessMenu('usulan_promosi') || $u->canAccessMenu('reminder_promosi') || $u->canAccessMenu('usulan_mutasi') || $u->canAccessMenu('pgs_pjs'))
-            <div class="nav-link master-toggle {{ request()->routeIs('talent_pool.*','usulan_promosi.*','usulan_mutasi.*','reminder_promosi.*','reminder_pjs.*') ? 'active open' : '' }}" data-tooltip="Manajemen Talenta" onclick="toggleMaster(this)">
+            @if($u->canAccessMenu('talent_pool') || $u->canAccessMenu('suksesor') || $u->canAccessMenu('usulan_promosi') || $u->canAccessMenu('reminder_promosi') || $u->canAccessMenu('usulan_mutasi') || $u->canAccessMenu('pgs_pjs'))
+            <div class="nav-link master-toggle {{ request()->routeIs('talent_pool.*','suksesor.*','usulan_promosi.*','usulan_mutasi.*','reminder_promosi.*','reminder_pjs.*') ? 'active open' : '' }}" data-tooltip="Manajemen Talenta" onclick="toggleMaster(this)">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
                 <span class="nav-text">Manajemen Talenta</span>
                 <svg class="toggle-chevron" viewBox="0 0 24 24" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
             </div>
-            <div class="master-sub {{ request()->routeIs('talent_pool.*','usulan_promosi.*','usulan_mutasi.*','reminder_promosi.*','reminder_pjs.*') ? 'open' : '' }}">
+            <div class="master-sub {{ request()->routeIs('talent_pool.*','suksesor.*','usulan_promosi.*','usulan_mutasi.*','reminder_promosi.*','reminder_pjs.*') ? 'open' : '' }}">
                 @if($u->canAccessMenu('talent_pool'))
                 <a href="{{ route('talent_pool.index') }}" data-tooltip="Data Talent" class="nav-link {{ request()->routeIs('talent_pool.*') ? 'active' : '' }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                     <span class="nav-text">Data Talent</span>
+                </a>
+                @endif
+                @if($u->canAccessMenu('suksesor'))
+                <a href="{{ route('suksesor.index') }}" data-tooltip="Rencana Suksesi" class="nav-link {{ request()->routeIs('suksesor.*') ? 'active' : '' }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
+                    <span class="nav-text">Rencana Suksesi</span>
                 </a>
                 @endif
                 @if($u->canAccessMenu('usulan_promosi'))

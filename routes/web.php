@@ -32,6 +32,7 @@ use App\Http\Controllers\MasterKodeStrukturController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\TalentPoolController;
+use App\Http\Controllers\SuksesorController;
 use App\Http\Controllers\PenilaianKaryawanController;
 use App\Http\Controllers\KalibrasiKaryawanController;
 use App\Http\Controllers\UsulanPromosiController;
@@ -271,6 +272,20 @@ Route::middleware('auth')->group(function () {
             Route::get('/import',        [TalentPoolController::class, 'importPage'])->name('import');
             Route::post('/import',       [TalentPoolController::class, 'import'])->name('import.store');
             Route::get('/import/template',[TalentPoolController::class, 'downloadTemplate'])->name('import.template');
+        });
+
+        // Rencana Suksesi jabatan SVP & VP.
+        // '/sinkron' didaftarkan SEBELUM '/{suksesiJabatan}' karena keduanya
+        // POST — kalau dibalik, kata "sinkron" akan ditelan sebagai id jabatan.
+        Route::prefix('suksesor')->name('suksesor.')->group(function () {
+            Route::get('/',                       [SuksesorController::class, 'index'])->name('index');
+            Route::post('/sinkron',               [SuksesorController::class, 'sinkron'])->name('sinkron');
+            Route::get('/export',                 [SuksesorController::class, 'export'])->name('export');
+            Route::get('/kandidat/{karyawan}/profil', [SuksesorController::class, 'profilKandidat'])->name('profil');
+            Route::get('/{suksesiJabatan}',       [SuksesorController::class, 'show'])->name('show');
+            Route::post('/{suksesiJabatan}',      [SuksesorController::class, 'store'])->name('store');
+            Route::put('/kandidat/{suksesor}',    [SuksesorController::class, 'update'])->name('update');
+            Route::delete('/kandidat/{suksesor}', [SuksesorController::class, 'destroy'])->name('destroy');
         });
 
         // Penilaian Karyawan (scopeBindings: {penilaian} wajib milik {karyawan})

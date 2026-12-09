@@ -30,6 +30,7 @@ class MenuAccess
             'history_pendidikan' => ['label' => 'History Pendidikan',    'group' => 'Data Karyawan',     'home' => 'riwayat_pendidikan_all.index',    'routes' => ['riwayat_pendidikan_all.*']],
             'struktur'           => ['label' => 'Struktur Organisasi',   'group' => 'Data Karyawan',     'home' => 'struktur-organisasi.index',       'routes' => ['struktur-organisasi.*']],
             'talent_pool'        => ['label' => 'Data Talent',          'group' => 'Manajemen Talenta', 'home' => 'talent_pool.index',               'routes' => ['talent_pool.*']],
+            'suksesor'           => ['label' => 'Rencana Suksesi',      'group' => 'Manajemen Talenta', 'home' => 'suksesor.index',                  'routes' => ['suksesor.*']],
             'usulan_promosi'     => ['label' => 'Usulan Promosi',       'group' => 'Manajemen Talenta', 'home' => 'usulan_promosi.index',            'routes' => ['usulan_promosi.*']],
             'reminder_promosi'   => ['label' => 'Reminder Promosi',     'group' => 'Manajemen Talenta', 'home' => 'reminder_promosi.index',          'routes' => ['reminder_promosi.*']],
             'usulan_mutasi'      => ['label' => 'Rotasi & Mutasi',      'group' => 'Manajemen Talenta', 'home' => 'usulan_mutasi.index',             'routes' => ['usulan_mutasi.*']],
