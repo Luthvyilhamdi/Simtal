@@ -14,10 +14,187 @@ use App\Models\TalentPool;
 use App\Services\ReminderPromosiService;
 use App\Support\KeterisianHomeHost;
 use App\Support\KomposisiBandKaryawan;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
+    /**
+     * Daftar di balik angka-angka kecil pada kartu KPI dashboard.
+     *
+     * Dipanggil saat lencana (Organik, PKWT, Penugasan, Ready, R. Dev, Not
+     * Ready, Qualified, Not Qual.) diklik, lalu ditampilkan sebagai tabel di
+     * dalam modal.
+     *
+     * CATATAN PENTING soal jumlah: lencana Assessment menghitung BARIS
+     * assessment, bukan orang — 111 "Ready" berasal dari 95 karyawan, karena
+     * satu orang bisa diassessment beberapa kali. Daftarnya karena itu juga
+     * per-baris assessment (dengan tanggalnya), supaya jumlahnya selalu sama
+     * dengan angka di kartu. Lencana status kepegawaian memang per-orang.
+     */
+    public function rincian(Request $request)
+    {
+        $jenis = (string) $request->query('jenis', '');
+
+        // match() mengembalikan ARRAY saja; 404-nya dibentuk di luar. Kalau
+        // response()->json() diletakkan di dalam match, hasilnya terbungkus
+        // dua kali dan jenis yang salah malah balas 200.
+        $data = match ($jenis) {
+            'organik', 'pkwt', 'penugasan' => $this->rincianKepegawaian($jenis),
+            'ready', 'rwd', 'not_ready'    => $this->rincianAssessment($jenis),
+            'qualified', 'not_qualified'   => $this->rincianKompetensi($jenis),
+            default                        => null,
+        };
+
+        if ($data === null) {
+            return response()->json(['pesan' => 'Jenis rincian tidak dikenal.'], 404);
+        }
+
+        return response()->json($data);
+    }
+
+    /**
+     * Persentase gaya Indonesia ("82,6"), atau null kalau penyebutnya nol.
+     * Dikembalikan terpisah dari 'ket' supaya tabel bisa menampilkannya
+     * sebagai lencana, bukan tenggelam di tengah kalimat.
+     */
+    private function persen(int $bagian, int $total): ?string
+    {
+        return $total > 0 ? number_format($bagian / $total * 100, 1, ',', '.') : null;
+    }
+
+    /** @return array<string,mixed> */
+    private function rincianKepegawaian(string $jenis): array
+    {
+        $label = ['organik' => 'Organik', 'pkwt' => 'PKWT', 'penugasan' => 'Penugasan'][$jenis];
+
+        $baris = Karyawan::with(['jabatan', 'direktorat', 'jobGrade'])
+            ->where('status', 'aktif')
+            ->where('status_kepegawaian', $label)
+            ->orderBy('nama')
+            ->get()
+            ->map(fn ($k) => [
+                'nik'        => (string) $k->nik,
+                'nama'       => $k->nama,
+                'jabatan'    => $k->jabatan_saat_ini ?: ($k->jabatan->nama_jabatan ?? '—'),
+                'jg'         => $k->jobGrade->job_grade ?? '—',
+                'direktorat' => $k->direktorat->nama_direktorat ?? '—',
+            ]);
+
+        // Penyebut = seluruh karyawan aktif. Organik + PKWT + Penugasan
+        // menutupi semuanya, jadi ketiga persentase ini berjumlah 100%.
+        $totalAktif = Karyawan::where('status', 'aktif')->count();
+
+        return [
+            'judul'  => 'Karyawan ' . $label,
+            'ket'    => $baris->count() . ' dari ' . $totalAktif
+                      . ' karyawan aktif berstatus ' . $label . '.',
+            'persen' => $this->persen($baris->count(), $totalAktif),
+            'jumlah' => $baris->count(),
+            'kolom'  => [
+                ['k' => 'nik', 'l' => 'NIK'],
+                ['k' => 'nama', 'l' => 'Nama'],
+                ['k' => 'jabatan', 'l' => 'Jabatan'],
+                ['k' => 'jg', 'l' => 'JG'],
+                ['k' => 'direktorat', 'l' => 'Direktorat'],
+            ],
+            'baris'  => $baris,
+        ];
+    }
+
+    /** @return array<string,mixed> */
+    private function rincianAssessment(string $jenis): array
+    {
+        $peta = [
+            'ready'     => ['ready', 'Ready'],
+            'rwd'       => ['ready_with_development', 'Ready with Development'],
+            'not_ready' => ['not_ready', 'Not Ready'],
+        ];
+        [$nilai, $label] = $peta[$jenis];
+
+        $baris = HistoryAssessment::with('karyawan')
+            ->where('rekomendasi_final', $nilai)
+            ->orderByDesc('tanggal_pelaksanaan')
+            ->get()
+            ->map(fn ($a) => [
+                'nik'     => (string) ($a->karyawan->nik ?? ''),
+                'nama'    => $a->karyawan->nama ?? '—',
+                'jabatan' => $a->jabatan_saat_ini ?: ($a->karyawan->jabatan_saat_ini ?? '—'),
+                'jg'      => $a->job_grade ?: '—',
+                'tanggal' => $a->tanggal_pelaksanaan?->translatedFormat('d M Y') ?? '—',
+                'exp'     => $a->tanggal_exp_idp?->translatedFormat('d M Y') ?? '—',
+                // Penanda kadaluarsa dipakai tabel untuk mewarnai sel, bukan
+                // untuk dicari — karena itu tidak didaftarkan sebagai kolom.
+                'exp_lewat' => $a->tanggal_exp_idp?->isPast() ?? false,
+            ]);
+
+        $totalAssessment = HistoryAssessment::count();
+
+        return [
+            'judul'  => 'Assessment · ' . $label,
+            // Perbedaan baris vs orang disebut terang-terangan supaya tidak
+            // dikira angkanya salah.
+            'ket'    => $baris->count() . ' dari ' . $totalAssessment
+                      . ' assessment, berasal dari ' . $baris->pluck('nik')->unique()->count()
+                      . ' karyawan — satu orang bisa diassessment lebih dari sekali.',
+            'persen' => $this->persen($baris->count(), $totalAssessment),
+            'jumlah' => $baris->count(),
+            'kolom'  => [
+                ['k' => 'nik', 'l' => 'NIK'],
+                ['k' => 'nama', 'l' => 'Nama'],
+                ['k' => 'jabatan', 'l' => 'Jabatan Saat Assessment'],
+                ['k' => 'jg', 'l' => 'JG'],
+                ['k' => 'tanggal', 'l' => 'Tanggal'],
+                ['k' => 'exp', 'l' => 'Tgl Exp IDP'],
+            ],
+            'baris'  => $baris,
+        ];
+    }
+
+    /** @return array<string,mixed> */
+    private function rincianKompetensi(string $jenis): array
+    {
+        $label = $jenis === 'qualified' ? 'QUALIFIED' : 'NOT QUALIFIED';
+
+        $baris = HistoryAssessmentKompetensi::with('karyawan.jobGrade')
+            ->where('kesimpulan', $label)
+            ->orderByDesc('tanggal_assessment')
+            ->get()
+            ->map(fn ($a) => [
+                'nik'     => (string) ($a->karyawan->nik ?? ''),
+                'nama'    => $a->karyawan->nama ?? '—',
+                'jabatan' => $a->karyawan->jabatan_saat_ini ?? '—',
+                // Kompetensi ini tidak menyimpan JG sendiri (beda dengan
+                // assessment rekomendasi), jadi diambil dari karyawannya.
+                'jg'      => $a->karyawan->jobGrade->job_grade ?? '—',
+                'periode' => $a->periode ?: '—',
+                'tanggal' => $a->tanggal_assessment?->translatedFormat('d M Y') ?? '—',
+                'kurang'  => $a->total_competency_under !== null
+                                ? (string) $a->total_competency_under : '—',
+            ]);
+
+        $totalKompetensi = HistoryAssessmentKompetensi::count();
+
+        return [
+            'judul'  => 'Assessment Kompetensi · ' . $label,
+            'ket'    => $baris->count() . ' dari ' . $totalKompetensi
+                      . ' assessment kompetensi, berasal dari '
+                      . $baris->pluck('nik')->unique()->count() . ' karyawan.',
+            'persen' => $this->persen($baris->count(), $totalKompetensi),
+            'jumlah' => $baris->count(),
+            'kolom'  => [
+                ['k' => 'nik', 'l' => 'NIK'],
+                ['k' => 'nama', 'l' => 'Nama'],
+                ['k' => 'jabatan', 'l' => 'Jabatan'],
+                ['k' => 'jg', 'l' => 'JG'],
+                ['k' => 'periode', 'l' => 'Periode'],
+                ['k' => 'tanggal', 'l' => 'Tanggal'],
+                ['k' => 'kurang', 'l' => 'Di Bawah Standar'],
+            ],
+            'baris'  => $baris,
+        ];
+    }
+
     public function index()
     {
         // === STATS UTAMA === (count status + status kepegawaian → 1 query grouped)

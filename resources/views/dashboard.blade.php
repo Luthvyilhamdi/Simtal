@@ -231,8 +231,55 @@
 
     .komp-stat-row { display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:8px; }
     .komp-stat-item { flex:1;text-align:center;padding:8px 6px;border-radius:8px; }
+    /* Lencana yang bisa diklik: tampilannya tetap sama, hanya ditambah isyarat
+       bahwa ia bisa ditekan. Dibuat <button> supaya bisa difokus lewat Tab
+       dan ditekan dengan Enter, bukan <div> ber-onclick. */
+    button.komp-stat-item { border:none;font-family:inherit;width:100%; }
+    .komp-stat-item.bisa-klik { cursor:pointer;transition:transform .12s, box-shadow .12s; }
+    .komp-stat-item.bisa-klik:hover { transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.1); }
+    .komp-stat-item.bisa-klik:focus-visible { outline:2px solid #15803d;outline-offset:2px; }
+
+    /* ===== Modal rincian KPI ===== */
+    .rinc-backdrop { position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);z-index:1200;display:none;align-items:center;justify-content:center; }
+    .rinc-backdrop.show { display:flex; }
+    .rinc-box { background:white;border-radius:16px;width:100%;max-width:1040px;margin:16px;box-shadow:0 20px 60px rgba(0,0,0,.2);max-height:88vh;display:flex;flex-direction:column;overflow:hidden; }
+    .rinc-head { display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid #e5e7eb; }
+    .rinc-judul { font-size:16px;font-weight:700;color:#111827; }
+    .rinc-persen { display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#f0fdf4;color:#15803d;font-size:11.5px;font-weight:700;vertical-align:1px; }
+    .rinc-ket { font-size:12px;color:#6b7280;margin-top:3px;line-height:1.5; }
+    .rinc-tutup { width:30px;height:30px;border:1px solid #e5e7eb;border-radius:8px;background:white;cursor:pointer;color:#6b7280;font-size:17px;line-height:1;flex-shrink:0; }
+    .rinc-tutup:hover { background:#f9fafb;color:#111827; }
+    .rinc-cari { padding:12px 22px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;gap:9px; }
+    .rinc-cari input { flex:1;border:1.5px solid #e5e7eb;border-radius:9px;padding:8px 13px;font-size:13px;font-family:inherit;outline:none; }
+    .rinc-cari input:focus { border-color:#15803d; }
+    .rinc-isi { overflow:auto;flex:1;background:#fff; }
+    .rinc-isi table { width:100%;border-collapse:separate;border-spacing:0; }
+    .rinc-isi thead th { position:sticky;top:0;background:#f9fafb;padding:10px 14px;font-size:10.5px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;text-align:left;white-space:nowrap;z-index:1;box-shadow:inset 0 -1px 0 #e5e7eb; }
+    .rinc-isi tbody td { padding:10px 14px;font-size:12.5px;color:#374151;vertical-align:middle;border-bottom:1px solid #f3f4f6;background:#fff; }
+    .rinc-isi tbody tr:nth-child(even) td { background:#fcfcfd; }
+    .rinc-isi tbody tr:hover td { background:#f0fdf4; }
+    .rinc-isi tbody tr:last-child td { border-bottom:none; }
+    /* Nomor urut menggantikan penghitung "N baris" di atas: jumlahnya terbaca
+       dari angka terakhir, tanpa label yang ikut berubah saat menyaring. */
+    .rinc-isi .sel-no { width:1%;text-align:right;color:#9ca3af;font-size:11px;font-variant-numeric:tabular-nums;padding-right:4px;padding-left:16px; }
+    .rinc-isi td.sel-nik { font-variant-numeric:tabular-nums;color:#6b7280;white-space:nowrap; }
+    .rinc-isi td.sel-nama a { color:#15803d;font-weight:600;text-decoration:none; }
+    .rinc-isi td.sel-nama a:hover { text-decoration:underline; }
+    .rinc-isi td.sel-jabatan { min-width:230px;line-height:1.45; }
+    /* Nama direktorat dibiarkan satu baris: kalau dibungkus, barisnya jadi
+       tiga baris dan tabelnya terlihat renggang. */
+    .rinc-isi td.sel-direktorat { white-space:nowrap; }
+    .rinc-isi .sel-jg, .rinc-isi .sel-kurang { text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums; }
+    .rinc-isi td.sel-jg span { display:inline-block;min-width:24px;padding:2px 8px;border-radius:999px;background:#f3f4f6;color:#4b5563;font-size:11px;font-weight:700; }
+    .rinc-isi td.sel-tanggal, .rinc-isi td.sel-exp, .rinc-isi td.sel-periode { white-space:nowrap;font-variant-numeric:tabular-nums; }
+    /* Tgl Exp IDP yang sudah terlewat: merah, supaya ketahuan sekilas. */
+    .rinc-isi td.sel-exp.lewat { color:#dc2626;font-weight:600; }
+    .rinc-isi mark { background:#fef08a;color:inherit;border-radius:3px;padding:0 1px; }
+    .rinc-pesan { padding:48px 20px;text-align:center;font-size:13px;color:#9ca3af; }
     .komp-stat-num { font-size:20px;font-weight:800;line-height:1; }
     .komp-stat-label { font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;margin-top:2px; }
+    /* Persentase lencana: selalu terhadap total kartunya sendiri. */
+    .komp-stat-persen { font-size:9.5px;font-weight:700;opacity:.65;margin-top:3px;font-variant-numeric:tabular-nums; }
 
     /* FIX: pejabat warna via class statis */
     .pejabat-svp { color:#d97706; }
@@ -320,6 +367,7 @@
         .bar-label { min-width:50px; }
         .komp-stat-num { font-size:15px; }
         .komp-stat-label { font-size:8px; letter-spacing:0; }
+        .komp-stat-persen { font-size:8px; margin-top:2px; }
         .komp-stat-item { padding:6px 3px; }
         .komp-stat-row { gap:5px; }
     }
@@ -376,6 +424,16 @@ $roleNameDash = auth()->user()->isSuperAdmin() ? 'Super Admin' : (auth()->user()
     </div>
 </div>
 
+@php
+    // Persentase lencana KPI. Penyebutnya SELALU total kartu tempat lencana itu
+    // berada, bukan total karyawan — supaya lencana dalam satu kartu berjumlah
+    // 100% dan tidak membingungkan saat dibandingkan.
+    $totalPergerakan = $promosiThisYear + $mutasiThisYear + $rotasiThisYear + $demosiThisYear;
+    $persenKpi = fn ($bagian, $total) => $total > 0
+        ? number_format($bagian / $total * 100, 1, ',', '.') . '%'
+        : '—';
+@endphp
+
 {{-- KPI UTAMA --}}
 <div class="kpi-grid">
     <div class="kpi-card green">
@@ -388,18 +446,21 @@ $roleNameDash = auth()->user()->isSuperAdmin() ? 'Super Admin' : (auth()->user()
             @endif
             {{-- Rincian status kepegawaian --}}
             <div class="komp-stat-row">
-                <div class="komp-stat-item" style="background:#dcfce7;">
+                <button type="button" class="komp-stat-item bisa-klik" style="background:#dcfce7;" data-rincian="organik">
                     <div class="komp-stat-num" style="color:#15803d;">{{ $kepegawaian['Organik'] }}</div>
                     <div class="komp-stat-label" style="color:#15803d;">Organik</div>
-                </div>
-                <div class="komp-stat-item" style="background:#fef3c7;">
+                    <div class="komp-stat-persen" style="color:#15803d;">{{ $persenKpi($kepegawaian['Organik'], $karyawanAktif) }}</div>
+                </button>
+                <button type="button" class="komp-stat-item bisa-klik" style="background:#fef3c7;" data-rincian="pkwt">
                     <div class="komp-stat-num" style="color:#d97706;">{{ $kepegawaian['PKWT'] }}</div>
                     <div class="komp-stat-label" style="color:#d97706;">PKWT</div>
-                </div>
-                <div class="komp-stat-item" style="background:#dbeafe;">
+                    <div class="komp-stat-persen" style="color:#d97706;">{{ $persenKpi($kepegawaian['PKWT'], $karyawanAktif) }}</div>
+                </button>
+                <button type="button" class="komp-stat-item bisa-klik" style="background:#dbeafe;" data-rincian="penugasan">
                     <div class="komp-stat-num" style="color:#1d4ed8;">{{ $kepegawaian['Penugasan'] }}</div>
                     <div class="komp-stat-label" style="color:#1d4ed8;">Penugasan</div>
-                </div>
+                    <div class="komp-stat-persen" style="color:#1d4ed8;">{{ $persenKpi($kepegawaian['Penugasan'], $karyawanAktif) }}</div>
+                </button>
             </div>
         </div>
         <div class="kpi-icon green">{!! $icoUsers !!}</div>
@@ -413,14 +474,17 @@ $roleNameDash = auth()->user()->isSuperAdmin() ? 'Super Admin' : (auth()->user()
                 <div class="komp-stat-item" style="background:#dcfce7;">
                     <div class="komp-stat-num" style="color:#15803d;">{{ $promosiThisYear }}</div>
                     <div class="komp-stat-label" style="color:#15803d;">Promosi</div>
+                    <div class="komp-stat-persen" style="color:#15803d;">{{ $persenKpi($promosiThisYear, $totalPergerakan) }}</div>
                 </div>
                 <div class="komp-stat-item" style="background:#dbeafe;">
                     <div class="komp-stat-num" style="color:#1d4ed8;">{{ $mutasiThisYear }}</div>
                     <div class="komp-stat-label" style="color:#1d4ed8;">Mutasi</div>
+                    <div class="komp-stat-persen" style="color:#1d4ed8;">{{ $persenKpi($mutasiThisYear, $totalPergerakan) }}</div>
                 </div>
                 <div class="komp-stat-item" style="background:#f5f3ff;">
                     <div class="komp-stat-num" style="color:#7c3aed;">{{ $rotasiThisYear }}</div>
                     <div class="komp-stat-label" style="color:#7c3aed;">Rotasi</div>
+                    <div class="komp-stat-persen" style="color:#7c3aed;">{{ $persenKpi($rotasiThisYear, $totalPergerakan) }}</div>
                 </div>
             </div>
         </div>
@@ -432,18 +496,21 @@ $roleNameDash = auth()->user()->isSuperAdmin() ? 'Super Admin' : (auth()->user()
             <div class="kpi-num">{{ $totalAssessment }}</div>
             <div class="kpi-sub">Total assessment rekomendasi</div>
             <div class="komp-stat-row">
-                <div class="komp-stat-item" style="background:#dcfce7;">
+                <button type="button" class="komp-stat-item bisa-klik" style="background:#dcfce7;" data-rincian="ready">
                     <div class="komp-stat-num" style="color:#15803d;">{{ $assessmentReady }}</div>
                     <div class="komp-stat-label" style="color:#15803d;">Ready</div>
-                </div>
-                <div class="komp-stat-item" style="background:#fef3c7;">
+                    <div class="komp-stat-persen" style="color:#15803d;">{{ $persenKpi($assessmentReady, $totalAssessment) }}</div>
+                </button>
+                <button type="button" class="komp-stat-item bisa-klik" style="background:#fef3c7;" data-rincian="rwd">
                     <div class="komp-stat-num" style="color:#d97706;">{{ $assessmentRWD }}</div>
                     <div class="komp-stat-label" style="color:#d97706;">R. Dev</div>
-                </div>
-                <div class="komp-stat-item" style="background:#fee2e2;">
+                    <div class="komp-stat-persen" style="color:#d97706;">{{ $persenKpi($assessmentRWD, $totalAssessment) }}</div>
+                </button>
+                <button type="button" class="komp-stat-item bisa-klik" style="background:#fee2e2;" data-rincian="not_ready">
                     <div class="komp-stat-num" style="color:#dc2626;">{{ $assessmentNR }}</div>
                     <div class="komp-stat-label" style="color:#dc2626;">Not Ready</div>
-                </div>
+                    <div class="komp-stat-persen" style="color:#dc2626;">{{ $persenKpi($assessmentNR, $totalAssessment) }}</div>
+                </button>
             </div>
         </div>
         <div class="kpi-icon purple">{!! $icoClipDash !!}</div>
@@ -454,17 +521,36 @@ $roleNameDash = auth()->user()->isSuperAdmin() ? 'Super Admin' : (auth()->user()
             <div class="kpi-num">{{ $totalKompetensi }}</div>
             <div class="kpi-sub">Total assessment kompetensi</div>
             <div class="komp-stat-row">
-                <div class="komp-stat-item" style="background:#dcfce7;">
+                <button type="button" class="komp-stat-item bisa-klik" style="background:#dcfce7;" data-rincian="qualified">
                     <div class="komp-stat-num" style="color:#15803d;">{{ $totalQualified }}</div>
                     <div class="komp-stat-label" style="color:#15803d;">Qualified</div>
-                </div>
-                <div class="komp-stat-item" style="background:#fee2e2;">
+                    <div class="komp-stat-persen" style="color:#15803d;">{{ $persenKpi($totalQualified, $totalKompetensi) }}</div>
+                </button>
+                <button type="button" class="komp-stat-item bisa-klik" style="background:#fee2e2;" data-rincian="not_qualified">
                     <div class="komp-stat-num" style="color:#dc2626;">{{ $totalNotQualified }}</div>
                     <div class="komp-stat-label" style="color:#dc2626;">Not Qual.</div>
-                </div>
+                    <div class="komp-stat-persen" style="color:#dc2626;">{{ $persenKpi($totalNotQualified, $totalKompetensi) }}</div>
+                </button>
             </div>
         </div>
         <div class="kpi-icon teal">{!! $icoStarDash !!}</div>
+    </div>
+</div>
+
+{{-- ===== Modal rincian KPI (daftar di balik angka lencana) ===== --}}
+<div class="rinc-backdrop" id="rincBackdrop" onclick="if(event.target===this) tutupRincian()">
+    <div class="rinc-box" role="dialog" aria-modal="true" aria-labelledby="rincJudul">
+        <div class="rinc-head">
+            <div>
+                <div class="rinc-judul"><span id="rincJudul">Memuat…</span><span class="rinc-persen" id="rincPersen" style="display:none;"></span></div>
+                <div class="rinc-ket" id="rincKet"></div>
+            </div>
+            <button type="button" class="rinc-tutup" onclick="tutupRincian()" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="rinc-cari">
+            <input type="text" id="rincCari" placeholder="Cari nama, NIK, atau jabatan…" autocomplete="off" oninput="saringRincian(this.value)">
+        </div>
+        <div class="rinc-isi" id="rincIsi"></div>
     </div>
 </div>
 
@@ -1712,5 +1798,153 @@ new Chart(document.getElementById('soCorePie'), {
         plugins: { legend: { display: false } }
     }
 });
+
+/* ===== Rincian di balik angka lencana KPI ===== */
+(function () {
+    const URL_RINCIAN = @json(route('dashboard.rincian'));
+    const URL_PROFIL  = @json(url('karyawan'));
+
+    let barisRincian = [];   // data mentah, dipakai ulang saat menyaring
+    let kolomRincian = [];
+    let seri         = 0;    // menandai permintaan terbaru
+
+    function lolos(t) {
+        return String(t ?? '').replace(/[&<>"']/g, c =>
+            ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    }
+
+    // Kata kunci disorot. Teksnya di-escape DULU, lalu kata kuncinya di-escape
+    // dengan cara yang sama supaya tetap cocok; karakter regex dimatikan agar
+    // mengetik "(" tidak membuat RegExp meledak.
+    function sorot(teks, kata) {
+        const aman = lolos(teks);
+        if (! kata) return aman;
+
+        const pola = lolos(kata).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return aman.replace(new RegExp(pola, 'gi'), m => `<mark>${m}</mark>`);
+    }
+
+    function gambarTabel(baris, kata) {
+        const isi = document.getElementById('rincIsi');
+
+        if (! baris.length) {
+            isi.innerHTML = '<div class="rinc-pesan">Tidak ada data yang cocok.</div>';
+            return;
+        }
+
+        const kepala = '<th class="sel-no">#</th>'
+            + kolomRincian.map(k => `<th class="sel-${k.k}">${lolos(k.l)}</th>`).join('');
+
+        const badan = baris.map((r, i) => '<tr>'
+            + `<td class="sel-no">${i + 1}</td>`
+            + kolomRincian.map(k => {
+                const nilai = sorot(r[k.k] ?? '—', kata);
+
+                // Nama ditautkan ke profil karyawan; route-nya memakai NIK
+                // (Karyawan::getRouteKeyName() = 'nik'), bukan id.
+                if (k.k === 'nama' && r.nik) {
+                    return `<td class="sel-nama"><a href="${URL_PROFIL}/${encodeURIComponent(r.nik)}">${nilai}</a></td>`;
+                }
+                if (k.k === 'jg') {
+                    return `<td class="sel-jg"><span>${nilai}</span></td>`;
+                }
+                if (k.k === 'exp') {
+                    return `<td class="sel-exp${r.exp_lewat ? ' lewat' : ''}">${nilai}</td>`;
+                }
+                return `<td class="sel-${k.k}">${nilai}</td>`;
+            }).join('')
+            + '</tr>').join('');
+
+        isi.innerHTML = `<table><thead><tr>${kepala}</tr></thead><tbody>${badan}</tbody></table>`;
+    }
+
+    /**
+     * Tinggi kotak dikunci sesuai daftar PENUH, sekali saat dibuka. Tanpa ini
+     * modalnya mengkerut begitu diketik (111 baris jadi 3) lalu melar lagi saat
+     * kata kunci dihapus.
+     */
+    function kunciTinggi(ini) {
+        const box = document.querySelector('.rinc-box');
+        const isi = document.getElementById('rincIsi');
+
+        const ukur = function () {
+            if (ini !== seri) return;                                   // modal sudah diganti
+            if (document.getElementById('rincCari').value) return;      // sudah diketik duluan
+            box.style.height = '';   // ukur tinggi alaminya dulu
+
+            // Daftar bisa tidak muat walau kotaknya belum setinggi layar
+            // (baris yang teksnya membungkus). Kekurangannya ditambahkan,
+            // lalu dibatasi 88% tinggi layar — sama dengan max-height CSS-nya.
+            const kurang = isi.scrollHeight - isi.clientHeight;
+            const batas  = Math.round(window.innerHeight * 0.88);
+            box.style.height = Math.min(box.offsetHeight + kurang, batas) + 'px';
+        };
+
+        ukur();
+        // Font web kadang baru selesai dimuat setelah tabel digambar dan
+        // membuat baris sedikit lebih tinggi. Diukur ulang sekali supaya
+        // kuncian tidak kependekan dan baris terakhir tidak terpotong.
+        if (window.document.fonts && document.fonts.ready) document.fonts.ready.then(ukur);
+    }
+
+    window.saringRincian = function (q) {
+        const kata = q.trim().toLowerCase();
+        const hasil = kata
+            ? barisRincian.filter(r => kolomRincian.some(k =>
+                String(r[k.k] ?? '').toLowerCase().includes(kata)))
+            : barisRincian;
+
+        gambarTabel(hasil, kata);
+    };
+
+    window.tutupRincian = function () {
+        document.getElementById('rincBackdrop').classList.remove('show');
+        document.querySelector('.rinc-box').style.height = '';
+        seri++;   // batalkan permintaan yang masih berjalan
+    };
+
+    function bukaRincian(jenis) {
+        const ini = ++seri;
+
+        document.getElementById('rincBackdrop').classList.add('show');
+        document.querySelector('.rinc-box').style.height = '';   // sisa kuncian modal sebelumnya
+        document.getElementById('rincJudul').textContent = 'Memuat…';
+        document.getElementById('rincKet').textContent   = '';
+        document.getElementById('rincPersen').style.display = 'none';
+        document.getElementById('rincCari').value = '';
+        document.getElementById('rincIsi').innerHTML = '<div class="rinc-pesan">Mengambil data…</div>';
+
+        fetch(URL_RINCIAN + '?jenis=' + encodeURIComponent(jenis), { headers: { 'Accept': 'application/json' } })
+            .then(r => { if (! r.ok) throw new Error(r.status); return r.json(); })
+            .then(d => {
+                if (ini !== seri) return;   // keburu ditutup atau diganti
+                kolomRincian = d.kolom || [];
+                barisRincian = d.baris || [];
+                document.getElementById('rincJudul').textContent = d.judul || '';
+                document.getElementById('rincKet').textContent   = d.ket || '';
+
+                // Lencana persentase hanya muncul kalau penyebutnya masuk akal.
+                const pPersen = document.getElementById('rincPersen');
+                pPersen.textContent   = d.persen ? d.persen + '%' : '';
+                pPersen.style.display = d.persen ? '' : 'none';
+                window.saringRincian('');
+                kunciTinggi(ini);
+                document.getElementById('rincCari').focus();
+            })
+            .catch(() => {
+                if (ini !== seri) return;
+                document.getElementById('rincIsi').innerHTML =
+                    '<div class="rinc-pesan">Gagal mengambil data. Coba lagi.</div>';
+            });
+    }
+
+    document.querySelectorAll('[data-rincian]').forEach(el => {
+        el.addEventListener('click', () => bukaRincian(el.dataset.rincian));
+    });
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') window.tutupRincian();
+    });
+})();
 </script>
 @endpush

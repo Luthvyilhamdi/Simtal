@@ -79,6 +79,12 @@ Route::middleware('auth')->group(function () {
         return app(DashboardController::class)->index();
     })->middleware('verified')->name('dashboard');
 
+    // Daftar di balik angka kecil pada kartu KPI dashboard (dibuka sebagai
+    // modal saat lencananya diklik). Role 'user' tidak pernah sampai ke
+    // dashboard, jadi penjagaannya cukup ikut 'verified' seperti di atas.
+    Route::get('/dashboard/rincian', [DashboardController::class, 'rincian'])
+        ->middleware('verified')->name('dashboard.rincian');
+
     // ===== STRUKTUR ORGANISASI (semua role bisa akses) =====
     Route::prefix('struktur-organisasi')->name('struktur-organisasi.')->group(function () {
         Route::get('/',       [StrukturOrganisasiController::class, 'index'])->name('index');
