@@ -147,6 +147,19 @@
     .sp-del:hover { background:#fef2f2; }
     .sp-del svg { width:11px;height:11px;stroke:#ef4444;fill:none;stroke-width:2; }
 
+    /* Kelompok per tahun di dalam panel: daftar panjang jadi beberapa bagian
+       yang bisa dilipat, tahun terbaru terbuka. */
+    .sp-tahun { border:1px solid #f3f4f6;border-radius:12px;margin-bottom:10px;overflow:hidden; }
+    .sp-tahun-head { width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;background:#f9fafb;border:none;cursor:pointer;font-family:inherit;text-align:left; }
+    .sp-tahun-head:hover { background:#f3f4f6; }
+    .sp-tahun-kiri { display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:#111827; }
+    .sp-caret { width:9px;height:9px;border-right:2px solid #9ca3af;border-bottom:2px solid #9ca3af;transform:rotate(-45deg);transition:transform .15s;flex-shrink:0;margin-top:-3px; }
+    .sp-tahun.buka .sp-caret { transform:rotate(45deg);margin-top:-4px; }
+    .sp-tahun-jml { font-size:11px;font-weight:700;color:#6b7280;white-space:nowrap; }
+    .sp-tahun-isi { display:none;padding:10px 11px; }
+    .sp-tahun.buka .sp-tahun-isi { display:block; }
+    .sp-tahun-isi .sp-item:last-child { margin-bottom:0; }
+
     @media (max-width:768px) { .stats-grid { grid-template-columns:repeat(2,1fr); } }
 </style>
 @endpush
@@ -536,6 +549,59 @@ function updateImpFileLabel(input){ if(input.files && input.files[0]) input.clos
 // ===== SIDE PANEL =====
 function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 
+function spTombolHapus(it) {
+    return '<button class="sp-del" title="Hapus" onclick="openModal(\'' + it.del + '\',\'' + escapeHtml(it.info).replace(/'/g,"\\'") + '\')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>';
+}
+
+// Tahunnya tidak ditulis lagi di tiap baris — sudah jadi judul kelompoknya.
+function spBarisPenilaian(it) {
+    var tipeCls = it.tipe === 'KPI' ? 'background:#dcfce7;color:#15803d' : 'background:#dbeafe;color:#1d4ed8';
+    return '<div class="sp-item">' + spTombolHapus(it)
+        + '<div class="sp-item-top"><span class="sp-year">' + escapeHtml(it.nilai) + '</span>'
+        + '<span class="sp-meta" style="margin-right:28px">' + escapeHtml(it.periode) + '</span></div>'
+        + '<div class="sp-judul">' + escapeHtml(it.judul) + ' '
+        + '<span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;' + tipeCls + '">' + escapeHtml(it.tipe) + '</span></div>'
+        + (it.keterangan ? '<div class="sp-ket">💬 ' + escapeHtml(it.keterangan) + '</div>' : '')
+        + '</div>';
+}
+
+function spBarisKalibrasi(it) {
+    var bg = (it.color && it.color.bg) ? it.color.bg : '#f3f4f6';
+    var tx = (it.color && it.color.text) ? it.color.text : '#374151';
+    return '<div class="sp-item">' + spTombolHapus(it)
+        + '<div class="sp-item-top"><span class="nilai-badge" style="background:' + bg + ';color:' + tx + '">' + escapeHtml(it.nilai) + '</span></div>'
+        + '<div class="sp-judul" style="font-size:11px;color:#6b7280;margin-right:28px">' + escapeHtml(it.label) + '</div>'
+        + (it.keterangan ? '<div class="sp-ket">💬 ' + escapeHtml(it.keterangan) + '</div>' : '')
+        + '</div>';
+}
+
+/** Kelompok per tahun, terbaru dulu — sama urutannya dengan tabel. */
+function spKelompokTahun(items) {
+    var peta = {}, urut = [];
+    items.forEach(function (it) {
+        var th = String(it.tahun);
+        if (! peta[th]) { peta[th] = []; urut.push(th); }
+        peta[th].push(it);
+    });
+    urut.sort(function (a, b) { return Number(b) - Number(a); });
+    return urut.map(function (th) { return { tahun: th, items: peta[th] }; });
+}
+
+function spGambarGrup(items, gambarBaris) {
+    return spKelompokTahun(items).map(function (g, i) {
+        // Tahun terbaru dibuka, sisanya dilipat supaya daftarnya tidak panjang.
+        return '<div class="sp-tahun' + (i === 0 ? ' buka' : '') + '">'
+            + '<button type="button" class="sp-tahun-head" onclick="toggleTahunPanel(this)">'
+            +   '<span class="sp-tahun-kiri"><span class="sp-caret"></span>' + escapeHtml(g.tahun) + '</span>'
+            +   '<span class="sp-tahun-jml">' + g.items.length + ' data</span>'
+            + '</button>'
+            + '<div class="sp-tahun-isi">' + g.items.map(gambarBaris).join('') + '</div>'
+            + '</div>';
+    }).join('');
+}
+
+function toggleTahunPanel(btn) { btn.parentElement.classList.toggle('buka'); }
+
 function openSide(json) {
     var d = typeof json === 'string' ? JSON.parse(json) : json;
     var body = document.getElementById('sideBody');
@@ -548,30 +614,10 @@ function openSide(json) {
     var rows = '';
     if (d.tipe_panel === 'penilaian') {
         document.getElementById('sideTitle').textContent = '📊 History Penilaian';
-        rows = d.items.map(function(it){
-            var tipeCls = it.tipe === 'KPI' ? 'background:#dcfce7;color:#15803d' : 'background:#dbeafe;color:#1d4ed8';
-            return '<div class="sp-item">'
-                + '<button class="sp-del" title="Hapus" onclick="openModal(\'' + it.del + '\',\'' + escapeHtml(it.info).replace(/'/g,"\\'") + '\')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>'
-                + '<div class="sp-item-top"><span class="sp-year">' + escapeHtml(it.nilai) + '</span>'
-                + '<span class="sp-meta" style="margin-right:28px">' + it.tahun + ' · ' + escapeHtml(it.periode) + '</span></div>'
-                + '<div class="sp-judul">' + escapeHtml(it.judul) + ' '
-                + '<span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;' + tipeCls + '">' + escapeHtml(it.tipe) + '</span></div>'
-                + (it.keterangan ? '<div class="sp-ket">💬 ' + escapeHtml(it.keterangan) + '</div>' : '')
-                + '</div>';
-        }).join('');
+        rows = spGambarGrup(d.items, spBarisPenilaian);
     } else {
         document.getElementById('sideTitle').textContent = '🎯 History Kalibrasi';
-        rows = d.items.map(function(it){
-            var bg = (it.color && it.color.bg) ? it.color.bg : '#f3f4f6';
-            var tx = (it.color && it.color.text) ? it.color.text : '#374151';
-            return '<div class="sp-item">'
-                + '<button class="sp-del" title="Hapus" onclick="openModal(\'' + it.del + '\',\'' + escapeHtml(it.info).replace(/'/g,"\\'") + '\')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>'
-                + '<div class="sp-item-top"><span class="sp-year">' + it.tahun + '</span>'
-                + '<span class="nilai-badge" style="margin-right:28px;background:' + bg + ';color:' + tx + '">' + escapeHtml(it.nilai) + '</span></div>'
-                + '<div class="sp-judul" style="font-size:11px;color:#6b7280">' + escapeHtml(it.label) + '</div>'
-                + (it.keterangan ? '<div class="sp-ket">💬 ' + escapeHtml(it.keterangan) + '</div>' : '')
-                + '</div>';
-        }).join('');
+        rows = spGambarGrup(d.items, spBarisKalibrasi);
     }
 
     body.innerHTML = head + '<div class="sp-section-title">History Lengkap</div>' + rows;

@@ -44,6 +44,27 @@
     .btn-del:hover { background:#fef2f2;border-color:#fecaca; }
     .btn-del svg { width:13px;height:13px;stroke:#ef4444;fill:none;stroke-width:2; }
 
+    /* Kartu per tahun */
+    .tahun-card { background:white;border-radius:var(--radius);border:1px solid var(--card-border);box-shadow:var(--card-shadow);overflow:hidden;margin-bottom:12px; }
+    .tahun-head { width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:white;border:none;cursor:pointer;font-family:inherit;text-align:left;transition:background .12s; }
+    .tahun-head:hover { background:#f9fafb; }
+    .tahun-card.buka .tahun-head { border-bottom:1px solid #f3f4f6; }
+    .tahun-kiri { display:flex;align-items:center;gap:12px;min-width:0; }
+    .tahun-caret { width:9px;height:9px;border-right:2px solid #9ca3af;border-bottom:2px solid #9ca3af;transform:rotate(-45deg);transition:transform .15s;flex-shrink:0;margin-top:-3px; }
+    .tahun-card.buka .tahun-caret { transform:rotate(45deg);margin-top:-4px; }
+    .tahun-angka { font-size:17px;font-weight:800;color:#111827;font-variant-numeric:tabular-nums; }
+    .tahun-jml { font-size:12px;font-weight:600;color:#6b7280;background:#f3f4f6;padding:3px 10px;border-radius:20px;white-space:nowrap; }
+    .tahun-kanan { display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end; }
+    .tahun-rata { font-size:12px;color:#6b7280;white-space:nowrap; }
+    .tahun-rata strong { color:#111827;font-size:13px;font-variant-numeric:tabular-nums; }
+    .tahun-isi { display:none; }
+    .tahun-card.buka .tahun-isi { display:block; }
+    .ringkas-total { font-size:12px;color:#6b7280;text-align:center;padding:4px 0 8px; }
+    @media (max-width:640px) {
+        .tahun-head { flex-direction:column;align-items:flex-start;gap:8px; }
+        .tahun-kanan { justify-content:flex-start; }
+    }
+
     /* Empty */
     .empty-state { text-align:center;padding:60px 20px; }
     .empty-state svg { width:48px;height:48px;margin:0 auto 12px;display:block;stroke:#d1d5db;fill:none;stroke-width:1.5; }
@@ -165,97 +186,84 @@
     </div>
 </div>
 
-{{-- Table --}}
-<div class="table-card">
-    @if($penilaians->total() > 0)
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Tahun</th>
-                    <th>Periode</th>
-                    <th>Tipe</th>
-                    <th>Judul</th>
-                    <th>Nilai</th>
-                    <th>Keterangan</th>
-                    <th>Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach($penilaians as $i => $p)
-                <tr>
-                    <td style="color:#9ca3af;font-size:12px">{{ ($penilaians->currentPage() - 1) * $penilaians->perPage() + $i + 1 }}</td>
-                    <td style="font-weight:600">{{ $p->tahun }}</td>
-                    <td>{{ $p->periode_label }}</td>
-                    <td><span class="badge badge-{{ strtolower($p->tipe) === 'kpi' ? 'kpi' : '360' }}">{{ $p->tipe }}</span></td>
-                    <td style="max-width:200px">{{ $p->judul }}</td>
-                    <td><span class="nilai-num">{{ $p->nilai_format }}</span></td>
-                    <td style="font-size:12px;color:#6b7280;max-width:160px">{{ $p->keterangan ? \Illuminate\Support\Str::limit($p->keterangan, 50) : '-' }}</td>
-                    <td>
-                        <button type="button" class="btn-del"
-                            data-url="{{ route('penilaian_karyawan.destroy', [$karyawan, $p]) }}"data-judul="{{ addslashes($p->judul) }}"onclick="openModal(this.dataset.url, this.dataset.judul)">
-                            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-                        </button>
-                    </td>
-                </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
-    {{-- Pagination Footer --}}
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid #f3f4f6;font-size:12px;color:#6b7280;flex-wrap:wrap;gap:8px;">
-        <span>
-            Menampilkan <strong>{{ $penilaians->firstItem() ?? 0 }}</strong>–<strong>{{ $penilaians->lastItem() ?? 0 }}</strong>
-            dari <strong>{{ $penilaians->total() }}</strong> data
-        </span>
-        @if($penilaians->hasPages())
-        <div style="display:flex;align-items:center;gap:3px;">
-            @if($penilaians->onFirstPage())
-                <span style="width:28px;height:28px;border-radius:7px;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;opacity:0.4;">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+{{-- Daftar per tahun: satu kartu per tahun, bisa dilipat --}}
+@if($penilaians->isNotEmpty())
+    @foreach($perTahun as $tahun => $isi)
+        @php
+            // Rata-rata dihitung per tipe. KPI dan 360° memakai skala berbeda,
+            // jadi mencampurnya jadi satu angka akan menyesatkan.
+            $kpi  = $isi->where('tipe', 'KPI');
+            $t360 = $isi->where('tipe', '360');
+        @endphp
+        <div class="tahun-card {{ $loop->first ? 'buka' : '' }}">
+            <button type="button" class="tahun-head" onclick="toggleTahun(this)"
+                    aria-expanded="{{ $loop->first ? 'true' : 'false' }}">
+                <span class="tahun-kiri">
+                    <span class="tahun-caret"></span>
+                    <span class="tahun-angka">{{ $tahun }}</span>
+                    <span class="tahun-jml">{{ $isi->count() }} penilaian</span>
                 </span>
-            @else
-                <a href="{{ $penilaians->previousPageUrl() }}" style="width:28px;height:28px;border-radius:7px;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#374151;background:white;">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-                </a>
-            @endif
-            @php $cur=$penilaians->currentPage();$last=$penilaians->lastPage();$s=max(1,$cur-2);$e=min($last,$cur+2); @endphp
-            @if($s > 1)
-                <a href="{{ $penilaians->url(1) }}" style="width:28px;height:28px;border-radius:7px;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#374151;background:white;font-size:12px;">1</a>
-                @if($s > 2)<span style="padding:0 2px;color:#9ca3af">…</span>@endif
-            @endif
-            @for($pg = $s; $pg <= $e; $pg++)
-                @if($pg == $cur)
-                    <span style="width:28px;height:28px;border-radius:7px;border:1px solid #15803d;background:#15803d;display:flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:600;">{{ $pg }}</span>
-                @else
-                    <a href="{{ $penilaians->url($pg) }}" style="width:28px;height:28px;border-radius:7px;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#374151;background:white;font-size:12px;">{{ $pg }}</a>
-                @endif
-            @endfor
-            @if($e < $last)
-                @if($e < $last - 1)<span style="padding:0 2px;color:#9ca3af">…</span>@endif
-                <a href="{{ $penilaians->url($last) }}" style="width:28px;height:28px;border-radius:7px;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#374151;background:white;font-size:12px;">{{ $last }}</a>
-            @endif
-            @if($penilaians->hasMorePages())
-                <a href="{{ $penilaians->nextPageUrl() }}" style="width:28px;height:28px;border-radius:7px;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#374151;background:white;">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-                </a>
-            @else
-                <span style="width:28px;height:28px;border-radius:7px;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;opacity:0.4;">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                <span class="tahun-kanan">
+                    @if($kpi->isNotEmpty())
+                        <span class="tahun-rata">KPI rata-rata <strong>{{ number_format($kpi->avg('nilai'), 2, ',', '.') }}</strong></span>
+                    @endif
+                    @if($t360->isNotEmpty())
+                        <span class="tahun-rata">360° rata-rata <strong>{{ number_format($t360->avg('nilai'), 2, ',', '.') }}</strong></span>
+                    @endif
                 </span>
-            @endif
+            </button>
+
+            <div class="tahun-isi">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Periode</th>
+                                <th>Tipe</th>
+                                <th>Judul</th>
+                                <th>Nilai</th>
+                                <th>Keterangan</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($isi as $p)
+                            <tr>
+                                <td style="font-weight:600;white-space:nowrap">{{ $p->periode_label }}</td>
+                                <td><span class="badge badge-{{ strtolower($p->tipe) === 'kpi' ? 'kpi' : '360' }}">{{ $p->tipe }}</span></td>
+                                <td style="max-width:220px">{{ $p->judul }}</td>
+                                <td><span class="nilai-num">{{ $p->nilai_format }}</span></td>
+                                <td style="font-size:12px;color:#6b7280;max-width:180px">{{ $p->keterangan ? \Illuminate\Support\Str::limit($p->keterangan, 50) : '-' }}</td>
+                                <td>
+                                    <button type="button" class="btn-del"
+                                        data-url="{{ route('penilaian_karyawan.destroy', [$karyawan, $p]) }}"
+                                        data-judul="{{ addslashes($p->judul) }}"
+                                        onclick="openModal(this.dataset.url, this.dataset.judul)">
+                                        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                    </button>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
-        @endif
+    @endforeach
+
+    <div class="ringkas-total">
+        Total <strong>{{ $penilaians->count() }}</strong> penilaian dalam
+        <strong>{{ $perTahun->count() }}</strong> tahun
     </div>
-    @else
-    <div class="empty-state">
-        <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <p>Belum ada data penilaian</p>
-        <span style="font-size:12px">Klik "Tambah Penilaian" untuk mulai menambahkan</span>
+@else
+    <div class="table-card">
+        <div class="empty-state">
+            <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <p>Belum ada data penilaian</p>
+            <span style="font-size:12px">Klik "Tambah Penilaian" untuk mulai menambahkan</span>
+        </div>
     </div>
-    @endif
-</div>
+@endif
 
 @endsection
 
@@ -270,6 +278,12 @@ function closeToast() {
 window.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('toast')) setTimeout(() => closeToast(), 3000);
 });
+
+function toggleTahun(btn) {
+    const kartu = btn.parentElement;
+    kartu.classList.toggle('buka');
+    btn.setAttribute('aria-expanded', kartu.classList.contains('buka') ? 'true' : 'false');
+}
 
 let deleteUrl = '';
 function openModal(url, judul) {

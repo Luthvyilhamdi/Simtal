@@ -25,12 +25,16 @@ class PenilaianKaryawanController extends Controller
             $query->where('tipe', $request->tipe);
         }
 
-        $penilaians = $query->paginate(10)->appends(request()->query());
+        // Tidak dipaginasi: daftarnya dikelompokkan per tahun, dan halaman
+        // kedua akan memotong satu tahun jadi dua bagian. Satu karyawan
+        // paling banyak punya belasan baris, jadi aman diambil sekaligus.
+        $penilaians = $query->get();
+        $perTahun   = $penilaians->groupBy('tahun');
 
         $tahuns = PenilaianKaryawan::where('karyawan_id', $karyawan->id)
             ->distinct()->orderBy('tahun', 'desc')->pluck('tahun');
 
-        return view('penilaian_karyawan.index', compact('karyawan', 'penilaians', 'tahuns'));
+        return view('penilaian_karyawan.index', compact('karyawan', 'penilaians', 'perTahun', 'tahuns'));
     }
 
     public function create(Karyawan $karyawan)
