@@ -190,10 +190,9 @@
 @if($penilaians->isNotEmpty())
     @foreach($perTahun as $tahun => $isi)
         @php
-            // Rata-rata dihitung per tipe. KPI dan 360° memakai skala berbeda,
-            // jadi mencampurnya jadi satu angka akan menyesatkan.
-            $kpi  = $isi->where('tipe', 'KPI');
-            $t360 = $isi->where('tipe', '360');
+            // Angka ringkas tahun ini = KPI Tahunan-nya, bukan rata-rata
+            // triwulan. Tahun berjalan biasanya belum punya, jadi boleh kosong.
+            $kpiTahunan = $isi->first(fn ($x) => $x->tipe === 'KPI' && $x->periode === 'tahunan');
         @endphp
         <div class="tahun-card {{ $loop->first ? 'buka' : '' }}">
             <button type="button" class="tahun-head" onclick="toggleTahun(this)"
@@ -204,11 +203,8 @@
                     <span class="tahun-jml">{{ $isi->count() }} penilaian</span>
                 </span>
                 <span class="tahun-kanan">
-                    @if($kpi->isNotEmpty())
-                        <span class="tahun-rata">KPI rata-rata <strong>{{ number_format($kpi->avg('nilai'), 2, ',', '.') }}</strong></span>
-                    @endif
-                    @if($t360->isNotEmpty())
-                        <span class="tahun-rata">360° rata-rata <strong>{{ number_format($t360->avg('nilai'), 2, ',', '.') }}</strong></span>
+                    @if($kpiTahunan)
+                        <span class="tahun-rata">KPI Tahunan <strong>{{ $kpiTahunan->nilai_format }}</strong></span>
                     @endif
                 </span>
             </button>
