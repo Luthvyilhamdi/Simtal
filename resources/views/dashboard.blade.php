@@ -630,6 +630,12 @@ $kbPersen = fn ($v) => $v === null ? '—' : number_format($v, 2, ',', '.') . '%
 
 {{-- KETERISIAN HOME vs HOST --}}
 @php
+    // Kartu ini disembunyikan sementara atas permintaan. Isinya sengaja tidak
+    // dihapus — ubah nilainya jadi true untuk menampilkannya lagi.
+    $tampilkanKeterisianCore = false;
+@endphp
+@if($tampilkanKeterisianCore)
+@php
 $hhBaris = [
     ['Core',     'core',     '#2563eb'],
     ['Non Core', 'non_core', '#7c3aed'],
@@ -688,6 +694,8 @@ $hhBaris = [
     </table>
   </div>
 </div>
+
+@endif
 
 <div class="chart-card hh-card">
   <div class="chart-card-title">Komposisi Karyawan Home per Band</div>
