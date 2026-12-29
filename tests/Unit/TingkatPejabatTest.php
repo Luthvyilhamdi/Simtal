@@ -14,7 +14,8 @@ use PHPUnit\Framework\TestCase;
  *   1. "VP" tidak boleh ikut terbaca di dalam "AVP";
  *   2. "PM" tidak boleh ikut terbaca di dalam "develoPMent" / "huPMas";
  *   3. tingkat hanya berlaku bila ada di AWAL jabatan — "Staf SVP X" itu
- *      stafnya SVP, bukan SVP.
+ *      stafnya SVP, bukan SVP; begitu pula "Expert DKU Penugasan sebagai SVP
+ *      ... PT Pupuk Indonesia" — pokoknya Expert, SVP-nya di perusahaan lain.
  */
 class TingkatPejabatTest extends TestCase
 {
@@ -49,11 +50,16 @@ class TingkatPejabatTest extends TestCase
             'staf SVP lengkap'     => ['Staf Senior Vice President SDM', null],
             'officer di bawah SVP' => ['Officer Senior Vice President SDM Bidang Operasional', null],
 
-            // ── Penugasan: yang berlaku jabatan SESUDAH frasanya ──
-            'ditugaskan jadi VP'   => ['Staf Senior Vice President SDM, ditugaskan sebagai Vice President Organisasi', 'VP'],
-            'penugasan jadi Plt'   => ['Staf SVP Produksi (Penugasan sebagai Plt. VP Pengendalian Proses)', 'VP'],
+            // ── Penugasan: yang berlaku jabatan POKOK, bukan penugasannya ──
+            // Expert PIM yang menjalankan tugas SVP di Pupuk Indonesia tetap
+            // Expert di daftar Pejabat Definitif PIM.
+            'expert ditugaskan SVP' => ['Expert DKU Penugasan sebagai SVP Manajemen Operasi, Kompartemen Manajemen Operasi, PT Pupuk Indonesia (Persero), Lokasi Tugas Jakarta, Status Penugasan: Non Mutasi', null],
+            'staf ditugaskan VP'   => ['Staf Senior Vice President SDM, ditugaskan sebagai Vice President Development & Organization, PT Rekayasa Industri', null],
+            'penugasan jadi Plt'   => ['Staf SVP Produksi (Penugasan sebagai Plt. VP Pengendalian Proses)', null],
             'penugasan jadi AVP'   => ['Officer DKU Penugasan Sebagai AVP Operasi Distribusi', null],
             'penugasan non-pejabat'=> ['Staf SVP Keuangan ditugaskan sebagai Sales Kalbar', null],
+            // Sebaliknya: pejabat yang merangkap Plt. tetap pejabat.
+            'VP merangkap Plt VP'  => ['Vice President Pengembangan SDM & Organisasi (Penugasan sebagai Plt. VP Remunerasi & HI)', 'VP'],
 
             // ── Bukan pejabat sama sekali ──
             'operator'             => ['Senior Operator Shift Amoniak', null],

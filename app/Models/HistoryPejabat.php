@@ -33,8 +33,12 @@ class HistoryPejabat extends Model
     /** Awalan pelaksana sementara — dilewati, yang dibaca jabatan sesudahnya. */
     const AWALAN_SEMENTARA = '/^(?:pjs|plt|pj)\.?\s+/iu';
 
-    /** Frasa penugasan: yang menentukan tingkat adalah bagian SESUDAHNYA. */
-    const FRASA_PENUGASAN = ['ditugaskan sebagai', 'penugasan sebagai', 'ditugaskan menjadi'];
+    /**
+     * Master jabatan yang TIDAK membawa informasi apa pun. Hanya untuk baris
+     * seperti ini tingkatnya ditebak dari teks bebas; master lain yang terisi
+     * (Expert, Officer, Staff, Supervisor, AVP, ...) sudah menjawab sendiri.
+     */
+    const MASTER_KOSONG = ['', '-', '--', '?', 'belum ditentukan', 'tbd', 'n/a'];
 
     protected $fillable = [
         'karyawan_id', 'history_jabatan_id',
@@ -106,25 +110,31 @@ class HistoryPejabat extends Model
         if ($jabatan && !empty($jabatan->level_pejabat)) {
             return strtoupper($jabatan->level_pejabat);
         }
-        // 2) Parsing nama master jabatan.
-        if ($jabatan && !empty($jabatan->nama_jabatan)) {
-            // Master yang tegas BUKAN pejabat dipantau (mis. "Assistant Vice
-            // President (AVP)") menutup perkara — teks bebasnya tidak perlu
-            // ditebak lagi, supaya AVP tidak naik jadi VP lewat jalur belakang.
-            if (self::dikecualikan($jabatan->nama_jabatan)) {
-                return null;
-            }
-            if ($t = self::ekstrakTipe($jabatan->nama_jabatan)) {
-                return $t;
-            }
+        // 2) Master jabatan. Kalau kolom ini terisi dengan pangkat yang jelas,
+        //    dia yang berlaku dan perkaranya selesai — termasuk bila pangkat itu
+        //    BUKAN pejabat (Expert, Officer, Staff, Supervisor, AVP, ...).
+        //    Master dipilih dari daftar oleh HR, jadi lebih dipercaya daripada
+        //    tebakan atas teks bebas. Tanpa aturan ini, "Expert" bisa naik jadi
+        //    SVP cuma karena teksnya menyebut penugasan sebagai SVP.
+        if ($jabatan && !self::masterKosong($jabatan->nama_jabatan)) {
+            return self::ekstrakTipe($jabatan->nama_jabatan);
         }
-        // 3) Fallback terakhir: parsing label teks (berguna untuk mutasi jabatan teks bebas)
+        // 3) Master kosong atau diisi "-" (mayoritas baris lama): barulah
+        //    tingkatnya dibaca dari teks jabatan.
         if (!empty($labelText)) {
             if ($t = self::ekstrakTipe($labelText)) {
                 return $t;
             }
         }
         return null;
+    }
+
+    /** Master jabatan ini tidak membawa informasi pangkat apa pun. */
+    public static function masterKosong(?string $namaMaster): bool
+    {
+        $bersih = mb_strtolower(trim((string) $namaMaster));
+
+        return in_array($bersih, self::MASTER_KOSONG, true);
     }
 
     // Cek apakah jabatan ini dipantau (berbasis teks — dipertahankan untuk kompatibilitas)
@@ -169,28 +179,20 @@ class HistoryPejabat extends Model
     }
 
     /**
-     * Bagian teks yang menentukan tingkat.
+     * Tingkat apa pun yang terbaca, termasuk yang tidak dipantau (AVP).
      *
-     * Kalau jabatan berbunyi "... ditugaskan sebagai X", yang berlaku adalah X;
-     * jabatan sebelum frasa itu cuma asal-usulnya. Tanpa ini, "Staf Senior Vice
-     * President SDM, ditugaskan sebagai Vice President ..." akan terbaca SVP.
+     * Yang dibaca selalu jabatan POKOK di awal teks, bukan penugasannya.
+     * "Expert DKU Penugasan sebagai SVP Manajemen Operasi, PT Pupuk Indonesia"
+     * berarti orangnya Expert di PIM dan menjalankan tugas SVP di perusahaan
+     * lain — di daftar Pejabat Definitif PIM dia bukan SVP. Begitu juga "Staf
+     * Senior Vice President SDM, ditugaskan sebagai Vice President ... PT
+     * Rekayasa Industri": dia staf, bukan VP PIM.
+     *
+     * Penugasan internal pun tidak menaikkan tingkat, karena bentuknya selalu
+     * "Penugasan sebagai Plt. VP ..." — pelaksana tugas, bukan definitif.
      */
-    protected static function bagianPenentu(string $teks): string
-    {
-        foreach (self::FRASA_PENUGASAN as $frasa) {
-            $pos = stripos($teks, $frasa);
-            if ($pos !== false) {
-                return substr($teks, $pos + strlen($frasa));
-            }
-        }
-        return $teks;
-    }
-
-    /** Tingkat apa pun yang terbaca, termasuk yang tidak dipantau (AVP). */
     protected static function bacaTingkat(string $teks): ?string
     {
-        $teks = self::bagianPenentu($teks);
-
         foreach (self::POLA_TINGKAT as $tingkat => $daftarPola) {
             foreach ($daftarPola as $pola) {
                 if (self::diAwal($teks, $pola)) {
