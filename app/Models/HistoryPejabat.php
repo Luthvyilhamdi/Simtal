@@ -9,6 +9,33 @@ class HistoryPejabat extends Model
     // Jabatan yang dipantau
     const JABATAN_DIPANTAU = ['SVP', 'VP', 'SPM', 'PM'];
 
+    /**
+     * Bentuk penulisan tiap tingkat: singkatan DAN bentuk panjangnya, karena
+     * di data nyata keduanya dipakai — master jabatan menulis "Vice President
+     * (VP)", sedangkan teks mutasi sering hanya "Vice President".
+     *
+     * Urutannya penting: SVP sebelum VP, SPM sebelum PM, karena bentuk panjang
+     * yang pendek terkandung di dalam yang panjang.
+     */
+    const POLA_TINGKAT = [
+        'SVP' => ['SVP', 'Senior Vice President'],
+        // AVP ikut didaftar supaya "Assistant Vice President" kena duluan dan
+        // tidak jatuh ke VP. Tingkat ini TIDAK dipantau — hasilnya null.
+        'AVP' => ['AVP', 'Assistant Vice President', 'Asisten Vice President'],
+        'VP'  => ['VP',  'Vice President'],
+        'SPM' => ['SPM', 'Senior Project Manager'],
+        'PM'  => ['PM',  'Project Manager'],
+    ];
+
+    /** Tingkat yang dikenali tapi tidak dicatat sebagai Pejabat Definitif. */
+    const BUKAN_DIPANTAU = ['AVP'];
+
+    /** Awalan pelaksana sementara — dilewati, yang dibaca jabatan sesudahnya. */
+    const AWALAN_SEMENTARA = '/^(?:pjs|plt|pj)\.?\s+/iu';
+
+    /** Frasa penugasan: yang menentukan tingkat adalah bagian SESUDAHNYA. */
+    const FRASA_PENUGASAN = ['ditugaskan sebagai', 'penugasan sebagai', 'ditugaskan menjadi'];
+
     protected $fillable = [
         'karyawan_id', 'history_jabatan_id',
         'jabatan', 'jabatan_saat_ini',
@@ -72,12 +99,21 @@ class HistoryPejabat extends Model
      */
     public static function resolveTier(?Jabatan $jabatan, ?string $labelText = null): ?string
     {
-        // 1) Sumber paling akurat: kolom level_pejabat di master jabatan
+        // 1) Sumber paling akurat: kolom level_pejabat di master jabatan.
+        //    CATATAN: kolom ini BELUM ADA di tabel `jabatan` (tidak ada
+        //    migration-nya), jadi untuk sekarang langkah ini selalu dilewati
+        //    dan semua tingkat ditentukan oleh langkah 2 & 3.
         if ($jabatan && !empty($jabatan->level_pejabat)) {
             return strtoupper($jabatan->level_pejabat);
         }
-        // 2) Fallback: parsing nama master jabatan (perilaku lama)
+        // 2) Parsing nama master jabatan.
         if ($jabatan && !empty($jabatan->nama_jabatan)) {
+            // Master yang tegas BUKAN pejabat dipantau (mis. "Assistant Vice
+            // President (AVP)") menutup perkara — teks bebasnya tidak perlu
+            // ditebak lagi, supaya AVP tidak naik jadi VP lewat jalur belakang.
+            if (self::dikecualikan($jabatan->nama_jabatan)) {
+                return null;
+            }
             if ($t = self::ekstrakTipe($jabatan->nama_jabatan)) {
                 return $t;
             }
@@ -94,22 +130,91 @@ class HistoryPejabat extends Model
     // Cek apakah jabatan ini dipantau (berbasis teks — dipertahankan untuk kompatibilitas)
     public static function isDipantau(string $namaJabatan): bool
     {
-        foreach (self::JABATAN_DIPANTAU as $j) {
-            if (stripos($namaJabatan, $j) !== false) {
-                return true;
+        return self::ekstrakTipe($namaJabatan) !== null;
+    }
+
+    /**
+     * Cocok sebagai KATA UTUH, bukan potongan huruf.
+     *
+     * Dulu dipakai stripos() dan itu salah besar: "VP" ikut cocok di dalam
+     * "(AVP)", "PM" di dalam "develoPMent", "equiPMent" dan "huPMas". Akibatnya
+     * Assistant Vice President tercatat VP, dan Officer Learning Development
+     * tercatat Project Manager.
+     */
+    protected static function adaKata(string $teks, string $kata): bool
+    {
+        return (bool) preg_match(
+            '/(?<![\p{L}\p{N}])' . preg_quote($kata, '/') . '(?![\p{L}\p{N}])/iu',
+            $teks
+        );
+    }
+
+    /**
+     * Tingkat hanya diakui bila ada di AWAL nama jabatan.
+     *
+     * "Senior Vice President Produksi" memang SVP, tapi "Staf Senior Vice
+     * President SDM" dan "Officer Senior Vice President SDM Bidang ..." adalah
+     * staf/officer DI BAWAH SVP — bukan SVP. Keduanya memuat kata yang sama,
+     * yang membedakan cuma posisinya.
+     */
+    protected static function diAwal(string $teks, string $kata): bool
+    {
+        $teks = ltrim($teks, " \t\r\n-,.");
+        $teks = preg_replace(self::AWALAN_SEMENTARA, '', $teks);
+
+        return (bool) preg_match(
+            '/^' . preg_quote($kata, '/') . '(?![\p{L}\p{N}])/iu',
+            $teks
+        );
+    }
+
+    /**
+     * Bagian teks yang menentukan tingkat.
+     *
+     * Kalau jabatan berbunyi "... ditugaskan sebagai X", yang berlaku adalah X;
+     * jabatan sebelum frasa itu cuma asal-usulnya. Tanpa ini, "Staf Senior Vice
+     * President SDM, ditugaskan sebagai Vice President ..." akan terbaca SVP.
+     */
+    protected static function bagianPenentu(string $teks): string
+    {
+        foreach (self::FRASA_PENUGASAN as $frasa) {
+            $pos = stripos($teks, $frasa);
+            if ($pos !== false) {
+                return substr($teks, $pos + strlen($frasa));
             }
         }
-        return false;
+        return $teks;
+    }
+
+    /** Tingkat apa pun yang terbaca, termasuk yang tidak dipantau (AVP). */
+    protected static function bacaTingkat(string $teks): ?string
+    {
+        $teks = self::bagianPenentu($teks);
+
+        foreach (self::POLA_TINGKAT as $tingkat => $daftarPola) {
+            foreach ($daftarPola as $pola) {
+                if (self::diAwal($teks, $pola)) {
+                    return $tingkat;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Teks ini tegas BUKAN pejabat dipantau (keluarga AVP). */
+    public static function dikecualikan(string $teks): bool
+    {
+        return in_array(self::bacaTingkat($teks), self::BUKAN_DIPANTAU, true);
     }
 
     // Ekstrak tipe jabatan (SVP/VP/SPM/PM) dari teks
     public static function ekstrakTipe(string $namaJabatan): ?string
     {
-        foreach (self::JABATAN_DIPANTAU as $j) {
-            if (stripos($namaJabatan, $j) !== false) {
-                return $j;
-            }
-        }
-        return null;
+        $tingkat = self::bacaTingkat($namaJabatan);
+
+        return ($tingkat === null || in_array($tingkat, self::BUKAN_DIPANTAU, true))
+            ? null
+            : $tingkat;
     }
 }

@@ -36,6 +36,9 @@ class HistoryJabatan extends Model
     public function personGrade() { return $this->belongsTo(PersonGrade::class); }
     public function kodeStruktur(){ return $this->belongsTo(KodeStruktur::class); }
 
+    /** Baris Pejabat Definitif yang lahir dari riwayat ini (bila jabatannya pejabat). */
+    public function historyPejabat() { return $this->hasOne(HistoryPejabat::class); }
+
     /** Label unit: utamakan snapshot teks, fallback ke master via FK. */
     public function getDirektoratLabelAttribute(): ?string
     {
