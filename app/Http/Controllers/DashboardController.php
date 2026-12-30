@@ -132,11 +132,11 @@ class DashboardController extends Controller
 
         return [
             'judul'  => 'Assessment · ' . $label,
-            // Perbedaan baris vs orang disebut terang-terangan supaya tidak
-            // dikira angkanya salah.
+            // Jumlah baris dan jumlah orang ditulis berdampingan, karena satu
+            // karyawan bisa punya lebih dari satu assessment.
             'ket'    => $baris->count() . ' dari ' . $totalAssessment
                       . ' assessment, berasal dari ' . $baris->pluck('nik')->unique()->count()
-                      . ' karyawan — satu orang bisa diassessment lebih dari sekali.',
+                      . ' karyawan.',
             'persen' => $this->persen($baris->count(), $totalAssessment),
             'jumlah' => $baris->count(),
             'kolom'  => [
@@ -144,8 +144,8 @@ class DashboardController extends Controller
                 ['k' => 'nama', 'l' => 'Nama'],
                 ['k' => 'jabatan', 'l' => 'Jabatan Saat Assessment'],
                 ['k' => 'jg', 'l' => 'JG'],
-                ['k' => 'tanggal', 'l' => 'Tanggal'],
-                ['k' => 'exp', 'l' => 'Tgl Exp IDP'],
+                ['k' => 'tanggal', 'l' => 'Tanggal Assessment'],
+                ['k' => 'exp', 'l' => 'Tanggal Exp Assessment'],
             ],
             'baris'  => $baris,
         ];

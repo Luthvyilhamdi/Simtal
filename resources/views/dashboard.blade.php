@@ -274,7 +274,6 @@
     .rinc-isi td.sel-tanggal, .rinc-isi td.sel-exp, .rinc-isi td.sel-periode { white-space:nowrap;font-variant-numeric:tabular-nums; }
     /* Tgl Exp IDP yang sudah terlewat: merah, supaya ketahuan sekilas. */
     .rinc-isi td.sel-exp.lewat { color:#dc2626;font-weight:600; }
-    .rinc-isi mark { background:#fef08a;color:inherit;border-radius:3px;padding:0 1px; }
     .rinc-pesan { padding:48px 20px;text-align:center;font-size:13px;color:#9ca3af; }
     .komp-stat-num { font-size:20px;font-weight:800;line-height:1; }
     .komp-stat-label { font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;margin-top:2px; }
@@ -1821,18 +1820,7 @@ new Chart(document.getElementById('soCorePie'), {
             ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
     }
 
-    // Kata kunci disorot. Teksnya di-escape DULU, lalu kata kuncinya di-escape
-    // dengan cara yang sama supaya tetap cocok; karakter regex dimatikan agar
-    // mengetik "(" tidak membuat RegExp meledak.
-    function sorot(teks, kata) {
-        const aman = lolos(teks);
-        if (! kata) return aman;
-
-        const pola = lolos(kata).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        return aman.replace(new RegExp(pola, 'gi'), m => `<mark>${m}</mark>`);
-    }
-
-    function gambarTabel(baris, kata) {
+    function gambarTabel(baris) {
         const isi = document.getElementById('rincIsi');
 
         if (! baris.length) {
@@ -1846,7 +1834,7 @@ new Chart(document.getElementById('soCorePie'), {
         const badan = baris.map((r, i) => '<tr>'
             + `<td class="sel-no">${i + 1}</td>`
             + kolomRincian.map(k => {
-                const nilai = sorot(r[k.k] ?? '—', kata);
+                const nilai = lolos(r[k.k] ?? '—');
 
                 // Nama ditautkan ke profil karyawan; route-nya memakai NIK
                 // (Karyawan::getRouteKeyName() = 'nik'), bukan id.
@@ -1902,7 +1890,7 @@ new Chart(document.getElementById('soCorePie'), {
                 String(r[k.k] ?? '').toLowerCase().includes(kata)))
             : barisRincian;
 
-        gambarTabel(hasil, kata);
+        gambarTabel(hasil);
     };
 
     window.tutupRincian = function () {
